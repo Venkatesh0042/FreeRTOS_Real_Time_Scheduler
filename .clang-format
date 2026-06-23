@@ -1,0 +1,33 @@
+---
+# .clang-format — Consistent C code style for embedded systems
+# Matches MISRA-C indentation style, common at Qualcomm/ARM embedded teams
+BasedOnStyle: LLVM
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 100
+
+# Alignment
+AlignConsecutiveAssignments: true
+AlignConsecutiveDeclarations: false
+AlignTrailingComments: true
+
+# Braces — Allman style (each brace on its own line)
+BreakBeforeBraces: Allman
+AllowShortBlocksOnASingleLine: Never
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+
+# Pointers
+PointerAlignment: Right   # int *ptr (not int* ptr)
+
+# Includes
+SortIncludes: false       # Keep include order intentional
+
+# Spacing
+SpaceBeforeParens: ControlStatements
+SpaceInEmptyParentheses: false
+SpacesInParentheses: false
+
+# Comments
+ReflowComments: false     # Don't reflow block comments

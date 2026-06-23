@@ -1,0 +1,44 @@
+# Build directories
+build*/
+cmake-build-*/
+
+# Compiled outputs
+*.o
+*.a
+*.elf
+*.bin
+*.hex
+*.map
+*.lst
+
+# IDE files
+.vscode/
+.idea/
+*.code-workspace
+*.launch
+*.uvprojx
+*.uvoptx
+*.uvguix
+
+# OpenOCD / debugger
+*.cfg.bak
+openocd.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# CMake cache
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+CTestTestfile.cmake
+
+# Test binaries
+tests/test_*
+!tests/test_*.c
+!tests/CMakeLists.txt
+
+# Generated docs
+docs/html/
+docs/latex/

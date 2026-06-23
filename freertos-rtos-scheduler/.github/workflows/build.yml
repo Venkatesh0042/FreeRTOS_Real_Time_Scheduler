@@ -1,0 +1,140 @@
+name: Build & Test
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  # ============================================================
+  # Job 1: Build for QEMU (host x86 — runs in CI without hardware)
+  # ============================================================
+  build-qemu:
+    name: Build (QEMU / Host Simulation)
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y cmake ninja-build gcc libpthread-stubs0-dev
+
+      - name: Configure (QEMU mode)
+        run: |
+          cmake -B build-qemu \
+            -G Ninja \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DENABLE_QEMU=ON \
+            -DENABLE_TESTS=ON
+
+      - name: Build
+        run: cmake --build build-qemu --parallel
+
+      - name: Run unit tests
+        run: |
+          cd build-qemu
+          ctest --output-on-failure --timeout 30
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-qemu
+          path: |
+            build-qemu/freertos-rtos-scheduler
+            build-qemu/Testing/
+
+  # ============================================================
+  # Job 2: Cross-compile for STM32F4 (ARM Cortex-M4)
+  # ============================================================
+  build-arm:
+    name: Cross-compile (ARM Cortex-M4 / STM32F4)
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install ARM toolchain
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y gcc-arm-none-eabi binutils-arm-none-eabi cmake ninja-build
+
+      - name: Verify toolchain
+        run: arm-none-eabi-gcc --version
+
+      - name: Configure (ARM cross-compile)
+        run: |
+          cmake -B build-arm \
+            -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE=cmake/arm-none-eabi.cmake \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DENABLE_QEMU=OFF
+
+      - name: Build
+        run: cmake --build build-arm --parallel
+
+      - name: Display binary size
+        run: arm-none-eabi-size --format=berkeley build-arm/freertos-rtos-scheduler
+
+      - name: Upload ELF/BIN/HEX artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-arm
+          path: |
+            build-arm/freertos-rtos-scheduler
+            build-arm/freertos-rtos-scheduler.bin
+            build-arm/freertos-rtos-scheduler.hex
+            build-arm/freertos-rtos-scheduler.map
+
+  # ============================================================
+  # Job 3: Static analysis with cppcheck
+  # ============================================================
+  static-analysis:
+    name: Static Analysis (cppcheck)
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install cppcheck
+        run: sudo apt-get install -y cppcheck
+
+      - name: Run cppcheck
+        run: |
+          cppcheck \
+            --enable=all \
+            --suppress=missingIncludeSystem \
+            --suppress=unusedFunction \
+            --error-exitcode=1 \
+            --std=c11 \
+            -I include \
+            -I drivers \
+            src/ drivers/
+
+  # ============================================================
+  # Job 4: Code formatting check (clang-format)
+  # ============================================================
+  format-check:
+    name: Formatting (clang-format)
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install clang-format
+        run: sudo apt-get install -y clang-format
+
+      - name: Check formatting
+        run: |
+          find src include drivers -name '*.c' -o -name '*.h' | \
+          xargs clang-format --dry-run --Werror --style=file
